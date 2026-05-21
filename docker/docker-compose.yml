@@ -1,0 +1,11 @@
+services:
+  api:
+    build: .
+    image: trainee-devops-api:local
+    ports:
+      - "5000:5000"
+    healthcheck:
+      test: ["CMD", "./scripts/healthcheck.sh"]
+      interval: 30s
+      timeout: 3s
+      retries: 3

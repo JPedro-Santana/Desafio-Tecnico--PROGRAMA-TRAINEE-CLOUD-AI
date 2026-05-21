@@ -1,0 +1,66 @@
+stages:
+  - lint
+  - test
+  - build
+  - security
+  - deploy
+
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  DOCKER_IMAGE: "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA"
+  DOCKER_TLS_CERTDIR: "/certs"
+
+cache:
+  key:
+    files:
+      - requirements.txt
+      - requirements-dev.txt
+  paths:
+    - .cache/pip
+
+lint:
+  stage: lint
+  image: python:3.12-slim
+  before_script:
+    - pip install --cache-dir "$PIP_CACHE_DIR" -r requirements-dev.txt
+  script:
+    - ruff check .
+
+test:
+  stage: test
+  image: python:3.12-slim
+  before_script:
+    - pip install --cache-dir "$PIP_CACHE_DIR" -r requirements-dev.txt
+  script:
+    - pytest -q
+
+build:
+  stage: build
+  image: docker:27.1.1
+  services:
+    - docker:27.1.1-dind
+  before_script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login "$CI_REGISTRY" --username "$CI_REGISTRY_USER" --password-stdin
+  script:
+    - docker build --pull -t "$DOCKER_IMAGE" -t "$CI_REGISTRY_IMAGE:latest" .
+    - docker push "$DOCKER_IMAGE"
+    - docker push "$CI_REGISTRY_IMAGE:latest"
+
+sast_scan:
+  stage: security
+  image: python:3.12-slim
+  allow_failure: true
+  before_script:
+    - pip install --cache-dir "$PIP_CACHE_DIR" -r requirements-dev.txt
+  script:
+    - bandit -r app.py -s B104
+
+deploy:
+  stage: deploy
+  image: amazon/aws-cli:2.15.57
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+  script:
+    - echo "Deploy simulado para AWS ECS"
+    - echo "aws ecs update-service --cluster trainee-devops-cluster --service trainee-devops-api --force-new-deployment"
+    - echo "Imagem que seria implantada: $DOCKER_IMAGE"

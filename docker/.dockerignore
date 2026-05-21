@@ -1,0 +1,10 @@
+.git
+.gitlab-ci.yml
+.pytest_cache
+.ruff_cache
+.venv
+__pycache__
+*.pyc
+.env
+README.md
+terraform
