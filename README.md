@@ -29,14 +29,14 @@ curl http://localhost:5000/health
 Com Docker:
 
 ```bash
-docker build -t trainee-devops-api .
+docker build -f docker/Dockerfile -t trainee-devops-api .
 docker run --rm -p 5000:5000 trainee-devops-api
 ```
 
 Com Docker Compose:
 
 ```bash
-docker compose up --build
+docker compose -f docker/docker-compose.yml up --build
 ```
 
 ## Pipeline CI/CD
